@@ -43,10 +43,9 @@ public class Book {
     @Column(nullable = false, length = 2000)
     private String content;
 
-    // AI 표지는 base64 Data URL(수백 KB~수 MB)
-    // length 미지정 시 Hibernate가 255로 잡아 MySQL에서 TINYTEXT가 생성됨 → 명시 필요
-    @Lob
-    @Column(nullable = false, length = 16_777_215)
+    // 표지 이미지 경로. 과거에는 Base64 Data URL을 그대로 저장해 MEDIUMTEXT가 필요했으나,
+    // 파일 저장 방식으로 바꾸면서 "/api/covers/{uuid}.png" 형태의 짧은 경로만 보관한다.
+    @Column(nullable = false, length = 500)
     private String coverImageUrl = "";
 
     @Convert(converter = CoverSource.JpaConverter.class)

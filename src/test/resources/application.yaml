@@ -10,3 +10,7 @@ spring:
 
 kakao:
   rest-key: dummy-key-for-test
+
+app:
+  cover:
+    storage-path: ./build/test-uploads/covers

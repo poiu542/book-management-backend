@@ -8,6 +8,7 @@ import com.aivle.bookapp.entity.ContentSource;
 import com.aivle.bookapp.repository.BookRepository;
 import com.aivle.bookapp.exception.BookNotFoundException;
 
+import com.aivle.bookapp.storage.CoverStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ import java.util.List;
 public class BookService {
 
     private final BookRepository bookRepository;
+    private final CoverStorage coverStorage;
 
     // 전체 도서 조회 (최신 등록순)
     public List<BookResponse> getBooks() {
@@ -48,7 +50,7 @@ public class BookService {
 
         // 표지 및 외부 도서 정보
         if (request.coverImageUrl() != null) {
-            book.setCoverImageUrl(request.coverImageUrl());
+            book.setCoverImageUrl(resolveCover(request.coverImageUrl()));
         }
 
         if (request.coverSource() != null) {
@@ -111,7 +113,13 @@ public class BookService {
 
         // 표지 이미지 수정
         if (request.coverImageUrl() != null) {
-            book.setCoverImageUrl(request.coverImageUrl());
+            String oldUrl = book.getCoverImageUrl();
+            String newUrl = resolveCover(request.coverImageUrl());
+
+            if (!newUrl.equals(oldUrl)) {
+                book.setCoverImageUrl(newUrl);
+                coverStorage.delete(oldUrl);   // 교체된 이전 표지 정리
+            }
         }
 
         // 표지 출처 수정
@@ -143,12 +151,28 @@ public class BookService {
     @Transactional
     public void deleteBook(Long id) {
         Book book = findBookById(id);
+        String coverUrl = book.getCoverImageUrl();
+
         bookRepository.delete(book);
+        coverStorage.delete(coverUrl);
     }
 
     // 공통 도서 조회 및 예외 처리
     private Book findBookById(Long id) {
         return bookRepository.findById(id)
                 .orElseThrow(() -> new BookNotFoundException(id));
+    }
+
+    /**
+     * Data URL이면 파일로 저장하고 경로를 반환한다.
+     * 이미 경로/URL 형태면 그대로 통과시킨다.
+     */
+    private String resolveCover(String incoming) {
+        if (incoming == null || incoming.isBlank()) {
+            return "";
+        }
+        return coverStorage.isDataUrl(incoming)
+                ? coverStorage.store(incoming)
+                : incoming;
     }
 }

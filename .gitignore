@@ -38,3 +38,6 @@ out/
 
 data/
 .env
+
+### Uploaded files ###
+uploads/

@@ -18,3 +18,8 @@ spring:
 
 kakao:
   rest-key: ${KAKAO_REST_KEY:}
+
+app:
+  cover:
+    storage-path: ${COVER_STORAGE_PATH:./uploads/covers}
+    url-prefix: /api/covers
