@@ -9,8 +9,10 @@ import com.aivle.bookapp.repository.BookRepository;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import java.nio.file.Path;
 
 import java.time.Instant;
 
@@ -22,6 +24,7 @@ class BookServiceUpdateTest {
 
     @Autowired BookService bookService;
     @Autowired BookRepository bookRepository;
+    @Value("${app.cover.storage-path}") String storagePath;
 
     // ===== 준비 도우미 =====
     private Book saveBook(ReadingStatus status, ContentSource contentSource) {
@@ -156,14 +159,33 @@ class BookServiceUpdateTest {
 
     // ===== 12. AI 표지 저장 =====
     @Test
-    void AI_표지를_저장하면_주소와_출처가_함께_바뀐다() {
+    void AI_표지를_저장하면_파일로_저장되고_경로가_반환된다() {
         Book book = saveBook(ReadingStatus.UNREAD, ContentSource.USER);
 
         BookUpdateRequest req = new BookUpdateRequest(null, null, null, null, null, null,
                 "data:image/png;base64,AAAA", CoverSource.AI);
         BookResponse res = bookService.updateBook(book.getId(), req);
 
-        assertThat(res.coverImageUrl()).startsWith("data:image/png");
+        // Data URL이 그대로 저장되지 않고, 파일 경로로 치환된다
+        assertThat(res.coverImageUrl())
+                .startsWith("/api/covers/")
+                .endsWith(".png");
         assertThat(res.coverSource()).isEqualTo(CoverSource.AI);
+
+        // 실제로 파일이 생성됐는지 확인
+        String filename = res.coverImageUrl().substring("/api/covers/".length());
+        assertThat(Path.of(storagePath, filename)).exists();
+    }
+
+    // ===== 13. 허용하지 않는 형식 =====
+    @Test
+    void 이미지가_아닌_DataURL은_거부된다() {
+        Book book = saveBook(ReadingStatus.UNREAD, ContentSource.USER);
+
+        BookUpdateRequest req = new BookUpdateRequest(null, null, null, null, null, null,
+                "data:text/html;base64,PHNjcmlwdD4=", CoverSource.AI);
+
+        assertThatThrownBy(() -> bookService.updateBook(book.getId(), req))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
