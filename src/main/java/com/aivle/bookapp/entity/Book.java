@@ -43,9 +43,10 @@ public class Book {
     @Column(nullable = false, length = 2000)
     private String content;
 
-    // AI 표지는 base64 Data URL(수백 KB~수 MB) → VARCHAR 불가, @Lob (H2에서는 CLOB)
+    // AI 표지는 base64 Data URL(수백 KB~수 MB)
+    // length 미지정 시 Hibernate가 255로 잡아 MySQL에서 TINYTEXT가 생성됨 → 명시 필요
     @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, length = 16_777_215)
     private String coverImageUrl = "";
 
     @Convert(converter = CoverSource.JpaConverter.class)

@@ -1,13 +1,12 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: bookapp
   datasource:
-    url: jdbc:h2:file:./data/bookdb
-    username: sa
-    password:
-  h2:
-    console:
-      enabled: true
+    url: "jdbc:mysql://localhost:3307/bookdb?characterEncoding=UTF-8&serverTimezone=Asia/Seoul&allowPublicKeyRetrieval=true&useSSL=false"
+    username: ${DB_USERNAME:bookuser}
+    password: ${DB_PASSWORD:bookpw}
   jpa:
     open-in-view: false
     hibernate:
