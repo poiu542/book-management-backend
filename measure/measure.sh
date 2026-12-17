@@ -12,7 +12,7 @@ FMT='%{size_download}\t%{time_starttransfer}\t%{time_total}\n'
 echo "=== 측정: ${LABEL} / ${TS} ==="
 echo
 echo "[환경]"
-echo "도서 건수 : $(curl -s "${BASE}/api/books" | grep -o '\"id\":' | wc -l | tr -d ' ')"
+echo "도서 건수 : $(docker exec book-mysql mysql -ubookuser -pbookpw bookdb -N -e 'SELECT COUNT(*) FROM books;' 2>/dev/null)"
 echo "표지 원본 : $(wc -c < measure/cover-sample.png) bytes"
 echo "Base64    : $(wc -c < /tmp/cover.b64) chars"
 echo
