@@ -3,6 +3,7 @@ package com.aivle.bookapp.service;
 import com.aivle.bookapp.dto.BookCreateRequest;
 import com.aivle.bookapp.dto.BookUpdateRequest;
 import com.aivle.bookapp.dto.BookResponse;
+import com.aivle.bookapp.dto.PageResponse;
 import com.aivle.bookapp.entity.Book;
 import com.aivle.bookapp.entity.ContentSource;
 import com.aivle.bookapp.repository.BookRepository;
@@ -10,6 +11,8 @@ import com.aivle.bookapp.exception.BookNotFoundException;
 
 import com.aivle.bookapp.storage.CoverStorage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,12 +26,15 @@ public class BookService {
     private final BookRepository bookRepository;
     private final CoverStorage coverStorage;
 
-    // 전체 도서 조회 (최신 등록순)
-    public List<BookResponse> getBooks() {
-        return bookRepository.findAllByOrderByCreatedAtDesc()
-                .stream()
-                .map(BookResponse::from)
-                .toList();
+    // 도서 목록 조회 (페이지 단위, 키워드 검색)
+    public PageResponse<BookResponse> getBooks(String keyword, Pageable pageable) {
+        Page<Book> page = (keyword == null || keyword.isBlank())
+                ? bookRepository.findAll(pageable)
+                : bookRepository
+                .findByTitleContainingIgnoreCaseOrAuthorContainingIgnoreCase(
+                        keyword, keyword, pageable);
+
+        return PageResponse.from(page.map(BookResponse::from));
     }
 
     // 특정 도서 조회

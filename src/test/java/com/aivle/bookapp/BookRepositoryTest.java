@@ -6,6 +6,9 @@ import com.aivle.bookapp.repository.BookRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -58,10 +61,13 @@ class BookRepositoryTest {
         Thread.sleep(10);   // 등록 시각이 겹치지 않게 잠깐 대기
         bookRepository.saveAndFlush(newBook("나중 등록"));
 
-        List<Book> books = bookRepository.findAllByOrderByCreatedAtDesc();
+        Page<Book> page = bookRepository.findAll(
+                PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt")));
+        List<Book> books = page.getContent();
 
         assertEquals("나중 등록", books.get(0).getTitle());       // 최신이 맨 앞
         assertEquals("먼저 등록", books.get(1).getTitle());
+        assertEquals(2, page.getTotalElements());                 // 전체 건수도 함께 반환
     }
 
     @Test
